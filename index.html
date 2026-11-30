@@ -265,7 +265,7 @@ textarea.report{width:100%;min-height:120px;border-radius:12px;border:2px solid 
   <div class="topbar">
     <h2 id="talkTitle"></h2>
     <span class="badge" id="levelBadge"></span>
-    <span class="timer" id="timer">⏱ 7:30</span>
+    <span class="timer" id="timer">⏱ 10:00</span>
     <div class="turns"><span>남은 기회 <span id="turnLeft">10</span></span><div class="dots" id="dots"></div></div>
     <button class="iconbtn" id="logBtn">대화 기록</button>
     <button class="iconbtn" id="setBtn">소리 설정</button>
@@ -324,7 +324,7 @@ const LEVELS = {
   normal:{name:'보통',   turns:11, hints:true, hintMax:3, need:2},
   hard:  {name:'어려움', turns:12, hints:true, hintMax:2, need:3}
 };
-const TIME_LIMIT = 450;   // 7분 30초
+const TIME_LIMIT = 600;   // 10분
 function LV(){ return LEVELS[state.level] || LEVELS.normal; }
 function maxTurns(){ return LV().turns; }
 const ARG = ['귀납','연역','유추'];
@@ -1294,7 +1294,7 @@ function staticFace(svg, kind){
 function updateGoal(){
   const ok = state.scenario && state.listener && (state.scenario!=='item' || state.item);
   $('#startBtn').disabled = !ok;
-  $('#startNote').textContent = ok ? `${LISTENERS[state.listener].name}${josa(LISTENERS[state.listener].name,'과','와')} 대화해요. 말할 기회는 ${maxTurns()}번, 제한 시간 7분 30초!` : '상황과 청자를 골라 주세요.';
+  $('#startNote').textContent = ok ? `${LISTENERS[state.listener].name}${josa(LISTENERS[state.listener].name,'과','와')} 대화해요. 말할 기회는 ${maxTurns()}번, 제한 시간 10분!` : '상황과 청자를 골라 주세요.';
   const lv = state.level;
   const items = lv==='easy' ? [
       '이성적·감성적·인성적 설득 전략 중 <b>2가지 이상</b> 사용',
@@ -1312,7 +1312,7 @@ function updateGoal(){
       '상대의 걱정 <b>3가지 모두</b> 해결'];
   if (state.scenario==='booth') items.push('어떤 부스를 어떻게 운영할지 <b>구체적인 계획</b> 말하기');
   const nums = '①②③④⑤⑥⑦';
-  $('#goalBox').innerHTML = `<b>성공 조건 (${LV().name})</b> — 아래를 모두 채우면 상대가 설득돼요. 말할 기회 ${maxTurns()}번, 제한 시간 <b>7분 30초</b>.`
+  $('#goalBox').innerHTML = `<b>성공 조건 (${LV().name})</b> — 아래를 모두 채우면 상대가 설득돼요. 말할 기회 ${maxTurns()}번, 제한 시간 <b>10분</b>.`
     + `<div style="margin-top:6px;line-height:1.9">${items.map((t,k)=>`${nums[k]} ${t}`).join('<br>')}</div>`;
 }
 document.querySelectorAll('.level').forEach(b=>b.onclick=()=>{
@@ -1334,11 +1334,11 @@ function startGame(){
   $('#feedback').innerHTML = '<div class="empty">말을 하면 선생님이 잘한 점과 보완할 점을 알려 줄 거예요.</div>'; $('#fbTurn').textContent='';
   $('#errBox').innerHTML=''; $('#hintBox').innerHTML=''; $('#say').value=''; $('#voiceHelp').innerHTML='';
   Mic.reset(); if (Rec.blocked) showVoiceHelp(true);
-  stopTimer(); $('#timer').textContent = '⏱ 7:30'; $('#timer').classList.remove('low');
+  stopTimer(); $('#timer').textContent = '⏱ 10:00'; $('#timer').classList.remove('low');
   renderTurns(); renderChecklist(); updateSend();
   window.scrollTo({top:0,behavior:'smooth'});
 }
-/* ---------- 제한 시간 (7분 30초) ---------- */
+/* ---------- 제한 시간 (10분) ---------- */
 let timerId = null;
 function fmtTime(sec){ sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
 function startTimer(){
@@ -1707,7 +1707,7 @@ function showResult(kind){
       <div>
         <span class="tag">${sc.title}${state.scenario==='item'?' · '+esc(state.item):state.scenario==='pet'?' · '+state.pet:''} · ${LV().name}</span>
         <h1 style="margin-top:8px">${win? `설득 성공! 🎉` : kind==='timeout' ? '시간 초과! ⏱' : '아쉽지만 이번엔 설득 실패'}</h1>
-        <p>${win? `${turnsUsed}번 만에 ${L}${josa(L,'을','를')} 설득했어요.` : kind==='timeout' ? `7분 30초가 지나서 대화가 끝났어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.` : `조건을 다 채우지 못했어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.`}
+        <p>${win? `${turnsUsed}번 만에 ${L}${josa(L,'을','를')} 설득했어요.` : kind==='timeout' ? `10분가 지나서 대화가 끝났어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.` : `조건을 다 채우지 못했어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.`}
         ${LV().hints?` · 힌트 ${state.hints}번 사용`:''}</p>
       </div>
     </div>
