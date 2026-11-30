@@ -11,7 +11,7 @@ const PAT = {
   expert: /전문가|박사|교수|의사|수의사|연구(에|결과|팀|소)|에\s*따르면|기관|협회|교육부|보건|뉴스|기사|보고서|논문/,
   source: /(\d{4}\s*년|연구소|협회|교육부|보건복지부|통계청|청|대학|신문|뉴스|기사|보고서|논문|책|사이트|홈페이지|기관)/,
   readIt: /(찾아\s*(보|봤|읽)|읽어\s*(보|봤)|직접\s*(찾|읽|조사|확인)|검토|조사해\s*(보|봤))/,
-  analogy: /처럼|듯이|마찬가지|와\s*같이|과\s*같이|비슷하게|비유하면|같은\s*원리/,
+  analogy: /(?<![이그저])처럼|듯이|마찬가지|와\s*같이|과\s*같이|비슷하게|비유하면|같은\s*원리/,
   conclude: /그러(니까|므로|니)|따라서|그래서|결국|그렇기\s*때문에/,
   general: /(모든|누구나|대부분|모두|다들|일반적으로|원래|라면\s|이면\s|면\s*다)/,
   fact: /\d+\s*(년|개월|달|시간|분|번|살|만\s*원|천\s*원|원|기가|GB|인치|배)|고장|꺼지|꺼져|깨졌|깨져|안\s*(켜|돼|되|열려)|실행(이)?\s*안|느려|배터리/,
@@ -19,7 +19,12 @@ const PAT = {
   emo: /행복|뿌듯|기쁘|기뻐|기쁠|좋아하실|좋으실|외로|슬프|슬퍼|아쉽|아쉬|추억|사랑|고마|감사|자랑스|속상|힘들|설레|웃으|웃는|걱정\s*끼|마음이|소중|그리워|그립|미안/,
   ethDeed: /(지난|작년|재작년|그동안|지금까지|매일|꾸준히|한\s*번도|여태|\d+\s*(년|달|개월|주)\s*(동안|째|내내)).{0,40}(지켰|해\s*왔|했|모았|모아\s*왔|늦지|어긴\s*적|빠진\s*적|안\s*했|않았)/,
   ethExp: /(해\s*본\s*적|경험|해\s*봤|키워\s*봤|가\s*봤|다녀왔|맡아\s*봤|운영해\s*봤|해\s*본\s*결과)/,
-  ethClaim: /성실|진심|믿어\s*(줘|주세요)|약속할게|약속해|책임질게|최선을/,
+  ethClaim: /믿어\s*(줘|주세요)|약속해|진짜예요|정말이에요/,
+  // 성실하고 책임감 있는 태도가 드러나는 말 (다짐이어도 인정)
+  ethAttitude: /책임(지|질|을\s*지|을\s*다|감\s*있게|감을\s*가지)|끝까지|성실|진지|꼼꼼|최선을|소홀히\s*하지|게을리\s*하지|약속(은|을)?\s*(꼭\s*)?(지킬|지키|드릴|할게)|스스로|직접\s*(할|하겠|챙기|챙길|돌보|돌볼|모으|모을|준비|알아|조사)|실망시키지|진심으로/,
+  // 구체적인 출처: 기관·단체 이름, 연도와 자료, '~에 따르면'
+  sourceSpecific: /[가-힣A-Za-z]{2,}(연구소|연구원|협회|교육부|보건복지부|통계청|소비자원|부|청|대학교|병원|신문|일보|뉴스|방송|학회|재단|센터|위원회|기관)|\d{4}\s*년\s*.{0,15}(자료|조사|보고서|연구|발표|통계)|(에\s*따르면|에서\s*발표한|자료를\s*보면|자료에\s*나온|보고서에\s*나온)/,
+  me: /(제가|저는|저도|저희|내가|나는|나도)/,
   promise: /(게요|할게|겠어요|겠습니다|하겠|약속할|약속해)/,
   method: /매일|매주|하루|주말|씩|부터|마다|시간|방법|정해서|당번|규칙|앱|잠금|맡길|모아서|아껴서/,
   target: /\d+\s*(점|%|만\s*원|천\s*원|원|등|시간|분|번|개월|달|주)|까지/,
@@ -58,6 +63,30 @@ const ACCEPT = {
   booth:'좋아, 그 계획이라면 선생님이 회의에서 건의해 볼게. 안전 규칙은 꼭 지키자.'
 };
 
+// 귀납 분석: 서로 다른 대상(사람·사례)에 대한 개별 사실이 몇 개인지, 일반적인 결론이 있는지
+const NOT_SUBJECT = /^(저|나|제|내|우리|저희|그|이|그건|이건|그게|이게|그것|이것|그래서|그러니까|따라서|그리고|그런데|이처럼|요즘|지금|오늘|매일|정말|진짜|그냥|모두|다들|대부분|누구나|사람들|일반적으로|공부|시간|돈|엄마|아빠|선생님|부모님)$/;
+function inductionOf(t){
+  const sents = sentencesOf(t);
+  const isConc = x=>/(그러니까|그러므로|따라서|그래서|이처럼|이렇게\s*보면|결국|이런\s*걸\s*보면)/.test(x) || /(대부분|모두|다들|누구나|일반적으로|많은\s*(사람|학생|아이)|\S+(하면|되면|키우면|쓰면|가면)\s)/.test(x);
+  const FACT = /(했|됐|었|았|였|졌|겼|랐|왔|갔|있었|없었|그랬|봤|들었|샀|키웠|대요|래요|더라고요|더라)/;
+  const subjects = []; let conclusion = false, seenCase = false, re = null;
+  sents.forEach(sen=>{
+    // 문장 안에서 '~고,', '~는데'로 이어진 마디를 나눔
+    const parts = sen.split(/,|(?<=[었았였했됐졌겼랐왔갔])고\s|(?<=[는은])데\s|(?<=[었았였했됐])는데\s/).map(x=>x.trim()).filter(Boolean);
+    parts.forEach(c=>{
+      if (seenCase && isConc(c) && !FACT.test(c.replace(/(했으면|됐으면)/g,''))) { conclusion = true; return; }
+      if (seenCase && /(그러니까|그러므로|따라서|이처럼|결국)/.test(c)) { conclusion = true; return; }
+      if (!FACT.test(c)) return;
+      // 'A랑 B', 'A와 B'처럼 함께 든 대상
+      const pair = c.match(/([가-힣]{1,6})(?:이랑|랑|와|과|하고)\s+([가-힣]{1,6})(?:이도|이는|이가|도|는|은|가|이)\s/);
+      if (pair && !NOT_SUBJECT.test(pair[1]) && !NOT_SUBJECT.test(pair[2])){ [pair[1],pair[2]].forEach(w=>{ if (!subjects.includes(w)) subjects.push(w); }); seenCase = true; re = re || /랑|와|과|하고/; return; }
+      const ms = [...c.matchAll(/([가-힣]{1,8}?)(?:이도|이는|이가|이네|네|도|는|은|가|이)\s/g)].map(m=>m[1]).filter(w=>w.length>=1 && !NOT_SUBJECT.test(w));
+      if (ms.length){ const w = ms[0]; if (!subjects.includes(w)) subjects.push(w); seenCase = true; re = re || new RegExp(w); }
+    });
+  });
+  return {cases:subjects.length, subjects, conclusion, re: re || /./};
+}
+
 function sentencesOf(t){ return (t.match(/[^.?!…\n]+[.?!…]*/g)||[t]).map(s=>s.trim()).filter(Boolean); }
 function quoteOf(sents, re){ const s = sents.find(x=>re.test(x)) || sents[0] || ''; return s.length>40 ? s.slice(0,38)+'…' : s; }
 function count(re, t){ const g = new RegExp(re.source, 'g'); return (t.match(g)||[]).length; }
@@ -71,16 +100,13 @@ function localJudge(utter){
   const tantrum = PAT.tantrum.test(t) || PAT.rude.test(t);
 
   // ---- 이성적 전략 ----
-  // 귀납: 사례 여러 개(…도 …도) + 일반화
-  // "민수도, 사촌 언니도"처럼 사례를 나열한 수 ("그래도", "해도" 같은 말은 빼고 셈)
-  const caseCnt = (t.match(/[가-힣]+도(?=[\s,])/g)||[]).filter(w=>!/(해|그래|라|어|아|되|돼|봐|와|줘|여|져|워|러|에|지|그|또)도$/.test(w)).length;
-  if (caseCnt>=2 && (PAT.conclude.test(t) || PAT.general.test(t))) add('귀납', true, /도\s/, '여러 사례를 모아 일반적인 결론을 이끌어 냈어요.');
-  else if (caseCnt===1 && (PAT.conclude.test(t)||PAT.general.test(t))){
-    if (hard) add('귀납', false, /도\s/, '사례가 1개뿐이에요. 귀납은 사례가 2개 이상이거나 통계가 있어야 해요.');
-    else add('귀납', true, /도\s/, '사례를 들어 일반화하려는 의도가 보여요.');
-  }
+  // 귀납: 결론과 관련된 개별 사실을 2개 이상 말하고, 그것으로 일반적인 결론을 이끌어 내야 인정 (모든 난이도 같음)
+  const ind = inductionOf(t);
+  if (ind.cases>=2 && ind.conclusion) add('귀납', true, ind.re, `개별 사실 ${ind.cases}개(${ind.subjects.join(', ')})로 일반적인 결론을 이끌어 냈어요.`);
+  else if (ind.cases>=2) add('귀납', false, ind.re, '개별 사실은 2개 이상 들었지만 일반적인 결론이 없어요. "이처럼 ~하면 대부분 ~해요"처럼 결론을 말해 보세요.');
+  else if (ind.cases===1 && ind.conclusion) add('귀납', false, ind.re, '개별 사실이 1개뿐이에요. 귀납은 결론과 관련된 개별 사실을 2개 이상 들어 일반적인 결론을 이끌어 내야 해요.');
   // 연역: 일반 원리 → 이번 경우 → 그러니까 결론
-  if (PAT.conclude.test(t) && PAT.general.test(t) || (S.length>=3 && /(그러므로|따라서)/.test(t))){
+  if (!(ind.cases>=2 && ind.conclusion) && (PAT.conclude.test(t) && PAT.general.test(t) || (S.length>=3 && /(그러므로|따라서)/.test(t)))){
     if (!hard || S.length>=3) add('연역', true, PAT.conclude, '일반적인 사실에서 결론을 이끌어 냈어요.');
     else add('연역', false, PAT.conclude, '대전제·소전제·결론 세 부분이 다 드러나야 해요.');
   }
@@ -103,12 +129,15 @@ function localJudge(utter){
   } else if (tantrum) add('감성', false, PAT.tantrum.test(t)?PAT.tantrum:PAT.rude, '떼쓰기나 협박은 감성적 전략으로 인정되지 않아요.');
 
   // ---- 인성 ----
-  const expertise = PAT.source.test(t) && PAT.readIt.test(t);
-  if (PAT.ethDeed.test(t)) add('인성', true, PAT.ethDeed, '구체적인 행동으로 믿을 만한 사람임을 보여 줬어요.');
-  else if (expertise) add('인성', true, PAT.readIt, '자료를 직접 찾아보고 출처를 밝혀 전문성을 보여 줬어요.');
-  else if (PAT.ethExp.test(t) && !hard) add('인성', true, PAT.ethExp, '주제와 관련된 나의 경험을 말했어요.');
-  else if (PAT.readIt.test(t)) add('인성', false, PAT.readIt, '찾아봤다면 어디의 어떤 자료인지 출처를 밝혀야 해요.');
-  else if (PAT.ethClaim.test(t)) add('인성', false, PAT.ethClaim, '말로만 다짐했어요. 지켜 온 약속이나 꾸준히 해 온 일 같은 구체적인 행동을 들어 보세요.');
+  // 지켜 온 행동, 나의 경험, 구체적인 출처, 성실하고 책임감 있는 태도 중 하나가 드러나면 인정
+  const mySents = S.filter(x=>PAT.me.test(x) || !/[가-힣]+(이|가|는|은|도)\s/.test(x)).join(' ');
+  if (tantrum && !PAT.ethDeed.test(t)) { /* 떼쓰기와 함께 한 다짐은 인정하지 않음 */ }
+  else if (PAT.ethDeed.test(t)) add('인성', true, PAT.ethDeed, '구체적인 행동으로 믿을 만한 사람임을 보여 줬어요.');
+  else if (PAT.sourceSpecific.test(t)) add('인성', true, PAT.sourceSpecific, '자료의 출처를 구체적으로 밝혀 믿을 만한 근거를 보여 줬어요.');
+  else if (PAT.ethAttitude.test(t)) add('인성', true, PAT.ethAttitude, '성실하고 책임감 있는 태도를 보여 줬어요.');
+  else if (PAT.ethExp.test(mySents)) add('인성', true, PAT.ethExp, '주제와 관련된 나의 경험을 말했어요.');
+  else if (PAT.readIt.test(t)) add('인성', false, PAT.readIt, '찾아봤다면 어디의 어떤 자료인지 출처를 밝혀 주세요. 예) "○○청 2024년 조사에 따르면"');
+  else if (PAT.ethClaim.test(t)) add('인성', false, PAT.ethClaim, '믿어 달라는 말만 했어요. 성실하고 책임감 있게 하겠다는 태도나 자료의 출처를 보여 주세요.');
 
   // 한 유형은 한 번만 (인정된 것 우선)
   const seen = {}; const strategies = [];
@@ -193,10 +222,10 @@ function makeFeedback(strategies, concerns, booth, tantrum){
     const got = Object.assign({}, state.got); ok.forEach(s=>got[s.type]=1);
     const hasRat = RATIONAL.some(t=>got[t]), hasArg = ARG.some(t=>got[t]);
     const leftC = state.concernList.filter(c=>!state.concerns[c.id] && !concerns.some(x=>x.id===c.id && x.resolved));
-    if (state.level==='hard' && !hasArg) improve = '논증(귀납·연역·유추)을 하나 써 보세요. 예를 들어 사례를 두 개 이상 모아 결론을 내 보세요.';
+    if (state.level==='hard' && !hasArg) improve = '논증(귀납·연역·유추)을 하나 써 보세요. 예를 들어 결론과 관련된 개별 사실을 2개 이상 말하고 "이처럼 ~하면 대부분 ~해요"처럼 일반적인 결론을 내 보세요.';
     else if (!hasRat) improve = '숫자, 조사 결과, 구체적인 사실처럼 이성에 호소하는 근거를 들어 보세요.';
     else if (!got['감성']) improve = '상대의 마음(뿌듯함, 기쁨, 공감)을 움직이는 말을 더해 보세요.';
-    else if (!got['인성']) improve = '지켜 온 약속이나 꾸준히 해 온 일을 들어 내가 믿을 만한 사람임을 보여 주세요.';
+    else if (!got['인성']) improve = '성실하고 책임감 있는 태도를 보여 주거나, 자료의 출처(기관 이름, 연도)를 구체적으로 밝혀 믿음을 주세요.';
     else if (leftC.length) improve = `'${leftC[0].short}' 걱정을 덜어 줄 구체적인 방법을 말해 보세요.`;
     else improve = '조건을 거의 다 채웠어요. 지금처럼 차분하게 마무리해 보세요.';
   }
