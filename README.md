@@ -12,10 +12,19 @@
 | 파일 | 내용 |
 |---|---|
 | `index.html` | 화면, 상황·난이도, 영상 재생, 음성 인식 |
+| `admin.html` | 선생님용 결과 보기 (비밀번호) |
+| `config.js` | 결과를 저장할 구글 Apps Script 주소 |
+| `apps-script/Code.gs` | 구글 시트에 붙여 넣을 결과 저장 코드 |
 | `judge.js` | 설득 전략·걱정 해결 판정 규칙, 청자 대답, 선생님 피드백 |
 | `media/mom/` | 엄마 대사 영상, 듣는 영상(idle), 첫 화면 사진 |
 | `media/dad/` | 아빠(여행) 대사 영상, 듣는 영상(idle), 첫 화면 사진 |
 | `media/dadpet/` | 아빠(반려동물) 대사 영상, 듣는 영상(idle), 첫 화면 사진 |
+
+## 선생님용 결과 보기 (관리자 페이지)
+- 주소: `https://moonq77.github.io/conversation/admin.html` (비밀번호 필요)
+- 학생이 대화를 끝내 결과 화면이 나오면 결과가 선생님의 구글 시트에 자동으로 저장되고, 관리자 페이지에서 볼 수 있습니다.
+- 저장은 `apps-script/Code.gs`를 구글 시트의 Apps Script에 붙여 넣어 웹 앱으로 배포한 뒤, 그 주소를 `config.js`의 `RESULT_URL`에 넣으면 시작됩니다.
+- 비밀번호는 `Code.gs` 안에만 있어 공개 페이지 코드에는 드러나지 않습니다. 바꾸려면 `Code.gs`의 `ADMIN_PASSWORD`를 고치고 새 버전으로 다시 배포하세요.
 
 ## 판정 기준 고치기
 `judge.js` 맨 위의 `PAT`(전략 판정 표현)과 `CONCERN_KEYS`(걱정별 낱말)를 고치면 됩니다.

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>말로 설득하기 – 선생님용 결과 보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f0e6; --card:#fffdf9; --ink:#22314a; --muted:#6b7488; --line:#e7dccb;
+  --accent:#e4572e; --accent-soft:#fde3d8; --teal:#2f7d6d; --teal-soft:#dcefe9;
+  --gold:#f2b134; --gold-soft:#fdf0d2; --done:#2f9e6b; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px;line-height:1.55}
+button,input,select{font:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;margin:0}
+.hidden{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:20px}
+.tag{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.btn{border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:var(--ink);color:#fff}
+.btn.accent{background:var(--accent)}
+.btn.teal{background:var(--teal)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=password],select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--teal)}
+
+/* 로그인 */
+.login{max-width:420px;margin:12vh auto 0;text-align:center}
+.login h1{font-size:2rem;margin:10px 0 4px}
+.login p{color:var(--muted);margin:0 0 18px}
+.login form{display:flex;gap:8px;justify-content:center}
+.login input{width:180px;font-size:1.2rem;letter-spacing:.3em;text-align:center}
+.err{color:#a12a1b;background:#fdecea;border-radius:10px;padding:8px 12px;margin-top:14px;font-size:.92rem}
+.note{color:var(--muted);font-size:.88rem;margin-top:14px}
+
+/* 상단 */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:1.8rem;flex:1;min-width:240px}
+.meta{color:var(--muted);font-size:.85rem}
+
+/* 요약 */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.tile .k{color:var(--muted);font-size:.85rem}
+.tile .v{font-family:"Jua";font-size:1.9rem;line-height:1.2}
+.tile .s{color:var(--muted);font-size:.8rem}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-bottom:14px}
+.bars{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.bar{display:grid;grid-template-columns:92px 1fr 70px;align-items:center;gap:8px;font-size:.88rem}
+.bar .track{background:#efe7da;border-radius:999px;height:12px;overflow:hidden}
+.bar .fill{height:100%;background:var(--teal);border-radius:999px}
+.bar .fill.c{background:var(--gold)}
+.bar .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.card h3{font-size:1.15rem}
+.card .sub{color:var(--muted);font-size:.82rem;margin-top:2px}
+
+/* 탭·필터 */
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;font-weight:700;color:var(--ink)}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filters input[type=text]{min-width:200px}
+.count{margin-left:auto;color:var(--muted);font-size:.88rem}
+
+/* 표 */
+.tablebox{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f3ece0;font-weight:700;position:sticky;top:0;cursor:pointer;user-select:none}
+th .ar{color:var(--muted);font-size:.75rem}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#fbf6ee}
+td.wrap{white-space:normal;min-width:180px}
+.res{border-radius:999px;padding:2px 10px;font-weight:700;font-size:.82rem}
+.res.ok{background:#e4f4ea;color:var(--done)}
+.res.no{background:var(--accent-soft);color:var(--accent)}
+.res.to{background:var(--gold-soft);color:#8a5a00}
+.res.q{background:#efe7da;color:#7b6c55}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+
+/* 자세히 */
+.modal{position:fixed;inset:0;background:rgba(20,26,38,.5);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .inner{background:var(--card);border-radius:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px}
+.modal h3{font-size:1.4rem;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:.92rem;margin:10px 0 14px}
+.kv b{color:var(--muted);font-weight:500}
+pre.report{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:inherit;font-size:.9rem;margin:0}
+
+@media (max-width:860px){ .tiles{grid-template-columns:1fr 1fr} .split{grid-template-columns:1fr} }
+@media print{ .filters,.tabs,.top button{display:none} body{background:#fff} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 비밀번호 -->
+<section id="login" class="login card">
+  <span class="tag">선생님용</span>
+  <h1>학생 결과 보기</h1>
+  <p>말로 설득하기 – 설득 전략 대화 연습</p>
+  <form id="loginForm" autocomplete="off">
+    <input type="password" id="pw" inputmode="numeric" placeholder="비밀번호" aria-label="비밀번호" autofocus>
+    <button class="btn accent" id="loginBtn">확인</button>
+  </form>
+  <div id="loginErr"></div>
+  <div class="note" id="setupNote"></div>
+</section>
+
+<!-- 결과 -->
+<section id="main" class="hidden">
+  <div class="top">
+    <h1>학생 결과 보기</h1>
+    <span class="meta" id="loadedAt"></span>
+    <button class="btn ghost" id="reloadBtn">새로고침</button>
+    <button class="btn teal" id="csvBtn">엑셀로 내려받기</button>
+    <button class="btn ghost" id="logoutBtn">나가기</button>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="q" placeholder="학번이나 이름으로 찾기">
+    <select id="fScenario"><option value="">모든 상황</option></select>
+    <select id="fLevel"><option value="">모든 난이도</option><option>쉬움</option><option>보통</option><option>어려움</option></select>
+    <select id="fResult"><option value="">모든 결과</option><option>성공</option><option>실패</option><option>시간 초과</option><option>중간에 그만둠</option></select>
+    <select id="fDate"><option value="">모든 날짜</option><option value="today">오늘</option><option value="7">최근 7일</option><option value="30">최근 30일</option></select>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">도전 기록</div><div class="v" id="tCount">0</div><div class="s">거른 조건에 맞는 기록</div></div>
+    <div class="tile"><div class="k">참여 학생</div><div class="v" id="tStudents">0</div><div class="s">학번 이름 기준</div></div>
+    <div class="tile"><div class="k">성공 비율</div><div class="v" id="tWin">-</div><div class="s" id="tWinSub"></div></div>
+    <div class="tile"><div class="k">평균 말한 횟수</div><div class="v" id="tTurns">-</div><div class="s" id="tTimeSub"></div></div>
+  </div>
+
+  <div class="split">
+    <div class="card"><h3>설득 전략 사용 비율</h3><div class="sub">각 전략이 한 번 이상 인정된 기록의 비율</div><div class="bars" id="stratBars"></div></div>
+    <div class="card"><h3>해결한 걱정</h3><div class="sub">상황별로 각 걱정을 해결한 기록의 비율</div><div class="bars" id="concernBars"></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="records">기록별 보기</button>
+    <button class="tab" data-tab="students">학생별 보기</button>
+    <span class="count" id="listCount"></span>
+  </div>
+  <div class="tablebox"><table id="table"></table></div>
+  <p class="meta">줄을 누르면 대화와 피드백을 자세히 볼 수 있어요. 제목 칸을 누르면 그 기준으로 정렬돼요.</p>
+</section>
+
+</div>
+<div class="modal hidden" id="modal"><div class="inner" id="modalInner"></div></div>
+
+<script src="config.js"></script>
+<script>
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STRATS = ['귀납','연역','유추','통계·자료','전문가 의견','사실·사례','감성','인성'];
+const store = { get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }, del(k){ try{ sessionStorage.removeItem(k); }catch(e){} } };
+let ROWS = [], tab = 'records', sort = {key:'time', dir:-1};
+
+if (!RESULT_URL) $('#setupNote').innerHTML = '아직 결과 저장 주소가 연결되지 않았어요. <b>config.js</b>에 구글 Apps Script 웹 앱 주소를 넣어 주세요.';
+
+/* ---------- 불러오기 ---------- */
+async function load(pw){
+  if (!RESULT_URL) throw {msg:'결과 저장 주소가 아직 연결되지 않았어요.'};
+  let r;
+  try{
+    const res = await fetch(RESULT_URL + (RESULT_URL.includes('?')?'&':'?') + 'pw=' + encodeURIComponent(pw) + '&t=' + Date.now());
+    r = await res.json();
+  }catch(e){ throw {msg:'결과를 불러오지 못했어요. 인터넷 연결이나 저장 주소를 확인해 주세요.'}; }
+  if (!r.ok) throw {msg: r.error==='password' ? '비밀번호가 맞지 않아요.' : '결과를 불러오지 못했어요.', pw: r.error==='password'};
+  ROWS = (r.rows||[]).map(x=>Object.assign({}, x, {
+    t: new Date(x.time), turns: +x.turns||0, seconds: +x.seconds||0, hints: +x.hints||0,
+    sList: String(x.strategies||'').split(',').map(s=>s.replace(/\(\d+\)/,'').trim()).filter(Boolean),
+    cList: String(x.concerns||'').split('/')[0].split(',').map(s=>s.trim()).filter(Boolean)
+  }));
+  $('#loadedAt').textContent = '불러온 시각 ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  const scs = [...new Set(ROWS.map(x=>x.scenario).filter(Boolean))];
+  const cur = $('#fScenario').value;
+  $('#fScenario').innerHTML = '<option value="">모든 상황</option>' + scs.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('');
+  render();
+}
+
+$('#loginForm').onsubmit = async e=>{
+  e.preventDefault();
+  const pw = $('#pw').value.trim(); if (!pw) return;
+  $('#loginBtn').disabled = true; $('#loginErr').innerHTML = '';
+  try{ await load(pw); store.set('adminPw', pw); $('#login').classList.add('hidden'); $('#main').classList.remove('hidden'); }
+  catch(err){ $('#loginErr').innerHTML = `<div class="err">${esc(err.msg)}</div>`; if (err.pw){ $('#pw').value=''; $('#pw').focus(); } }
+  $('#loginBtn').disabled = false;
+};
+$('#reloadBtn').onclick = async ()=>{ const b = $('#reloadBtn'); b.disabled = true; b.textContent = '불러오는 중…';
+  try{ await load(store.get('adminPw')||''); }catch(err){ alertBox(err.msg); }
+  b.disabled = false; b.textContent = '새로고침'; };
+$('#logoutBtn').onclick = ()=>{ store.del('adminPw'); ROWS = []; $('#main').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#pw').value=''; $('#pw').focus(); };
+(async ()=>{ const pw = store.get('adminPw'); if (pw && RESULT_URL){ try{ await load(pw); $('#login').classList.add('hidden'); $('#main').classList.remove('hidden'); }catch(e){ store.del('adminPw'); } } })();
+
+/* ---------- 거르기 ---------- */
+function filtered(){
+  const q = $('#q').value.trim().toLowerCase(), sc = $('#fScenario').value, lv = $('#fLevel').value, rs = $('#fResult').value, dt = $('#fDate').value;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return ROWS.filter(x=>{
+    if (q && !String(x.name).toLowerCase().includes(q)) return false;
+    if (sc && x.scenario!==sc) return false;
+    if (lv && x.level!==lv) return false;
+    if (rs && x.result!==rs) return false;
+    if (dt==='today' && x.t < today) return false;
+    if (dt && dt!=='today' && x.t < new Date(now - (+dt)*864e5)) return false;
+    return true;
+  });
+}
+['#q','#fScenario','#fLevel','#fResult','#fDate'].forEach(id=>$(id).addEventListener('input', render));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab = b.dataset.tab; sort = tab==='records' ? {key:'time',dir:-1} : {key:'name',dir:1};
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on', x===b)); render(); });
+
+/* ---------- 그리기 ---------- */
+const fmtT = d=>isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const fmtS = s=>`${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`;
+const resCls = r=>r==='성공'?'ok':r==='시간 초과'?'to':r==='중간에 그만둠'?'q':'no';
+const pct = (a,b)=>b ? Math.round(a/b*100) : 0;
+function render(){
+  const F = filtered(), n = F.length;
+  // 요약
+  $('#tCount').textContent = n;
+  const names = new Set(F.map(x=>x.name)); $('#tStudents').textContent = names.size;
+  const wins = F.filter(x=>x.result==='성공').length;
+  $('#tWin').textContent = n ? pct(wins,n)+'%' : '-'; $('#tWinSub').textContent = n ? `성공 ${wins}번 / ${n}번` : '';
+  $('#tTurns').textContent = n ? (F.reduce((a,x)=>a+x.turns,0)/n).toFixed(1)+'번' : '-';
+  $('#tTimeSub').textContent = n ? '평균 걸린 시간 ' + fmtS(Math.round(F.reduce((a,x)=>a+x.seconds,0)/n)) : '';
+  // 전략 비율
+  $('#stratBars').innerHTML = STRATS.map(s=>{ const c = F.filter(x=>x.sList.includes(s)).length;
+    return `<div class="bar"><span>${s}</span><div class="track"><div class="fill" style="width:${pct(c,n)}%"></div></div><span class="n">${pct(c,n)}% (${c})</span></div>`; }).join('');
+  // 걱정 해결 비율 (상황별)
+  const bySc = {};
+  F.forEach(x=>{ (bySc[x.scenario] = bySc[x.scenario] || {n:0, c:{}}).n++; x.cList.forEach(c=>{ bySc[x.scenario].c[c] = (bySc[x.scenario].c[c]||0)+1; }); });
+  $('#concernBars').innerHTML = Object.keys(bySc).length ? Object.entries(bySc).map(([sc,v])=>`<div class="meta" style="margin-top:4px"><b>${esc(sc)}</b> (${v.n}번)</div>` +
+    (Object.entries(v.c).map(([c,k])=>`<div class="bar"><span>${esc(c)}</span><div class="track"><div class="fill c" style="width:${pct(k,v.n)}%"></div></div><span class="n">${pct(k,v.n)}% (${k})</span></div>`).join('') || '<div class="meta">해결한 걱정이 없어요.</div>')).join('')
+    : '<div class="meta">기록이 없어요.</div>';
+  // 표
+  if (tab==='records') renderRecords(F); else renderStudents(F);
+}
+function sortBy(list, getters){
+  const g = getters[sort.key] || (x=>x[sort.key]);
+  return list.slice().sort((a,b)=>{ const A = g(a), B = g(b); return (A>B?1:A<B?-1:0)*sort.dir; });
+}
+function header(cols){
+  return '<thead><tr>' + cols.map(([k,t])=>`<th data-k="${k}">${t} <span class="ar">${sort.key===k?(sort.dir>0?'▲':'▼'):''}</span></th>`).join('') + '</tr></thead>';
+}
+function bindSort(){
+  document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{ const k = th.dataset.k; sort = {key:k, dir: sort.key===k ? -sort.dir : (k==='time'?-1:1)}; render(); });
+}
+function renderRecords(F){
+  const L = sortBy(F, {time:x=>x.t});
+  $('#listCount').textContent = `${L.length}개 기록`;
+  if (!L.length){ $('#table').innerHTML = `<tbody><tr><td class="empty">${ROWS.length ? '조건에 맞는 기록이 없어요.' : '아직 저장된 결과가 없어요. 학생이 대화를 끝내 결과 화면이 나오면 여기에 쌓여요.'}</td></tr></tbody>`; return; }
+  $('#table').innerHTML = header([['time','날짜'],['name','학번 이름'],['scenario','상황'],['level','난이도'],['result','결과'],['turns','말한 횟수'],['seconds','걸린 시간'],['hints','힌트'],['strategies','인정된 전략'],['concerns','해결한 걱정']]) +
+    '<tbody>' + L.map(x=>`<tr data-i="${ROWS.indexOf(x)}"><td>${fmtT(x.t)}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.scenario)}${x.detail?` · ${esc(x.detail)}`:''}</td><td>${esc(x.level)}</td>
+      <td><span class="res ${resCls(x.result)}">${esc(x.result)}</span></td><td>${x.turns}</td><td>${fmtS(x.seconds)}</td><td>${x.hints}</td>
+      <td class="wrap">${esc(x.sList.join(', ')||'-')}</td><td class="wrap">${esc(x.concerns||'-')}</td></tr>`).join('') + '</tbody>';
+  bindSort();
+  document.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>detail(ROWS[+tr.dataset.i]));
+}
+function renderStudents(F){
+  const by = {};
+  F.forEach(x=>{ const s = by[x.name] = by[x.name] || {name:x.name, tries:0, wins:0, last:null, strat:new Set(), best:null};
+    s.tries++; if (x.result==='성공') s.wins++; if (!s.last || x.t > s.last.t) s.last = x; x.sList.forEach(t=>s.strat.add(t)); });
+  const L = sortBy(Object.values(by), {last:s=>s.last.t, strat:s=>s.strat.size, rate:s=>s.wins/s.tries});
+  $('#listCount').textContent = `${L.length}명`;
+  if (!L.length){ $('#table').innerHTML = `<tbody><tr><td class="empty">조건에 맞는 학생이 없어요.</td></tr></tbody>`; return; }
+  $('#table').innerHTML = header([['name','학번 이름'],['tries','도전'],['wins','성공'],['rate','성공 비율'],['last','최근 도전'],['strat','써 본 전략']]) +
+    '<tbody>' + L.map(s=>`<tr data-n="${esc(s.name)}"><td><b>${esc(s.name)}</b></td><td>${s.tries}번</td><td>${s.wins}번</td><td>${pct(s.wins,s.tries)}%</td>
+      <td>${fmtT(s.last.t)} · ${esc(s.last.scenario)} · <span class="res ${resCls(s.last.result)}">${esc(s.last.result)}</span></td>
+      <td class="wrap">${STRATS.filter(t=>s.strat.has(t)).join(', ')||'-'} <span class="meta">(${s.strat.size}/8)</span></td></tr>`).join('') + '</tbody>';
+  bindSort();
+  document.querySelectorAll('tbody tr[data-n]').forEach(tr=>tr.onclick=()=>{ $('#q').value = tr.dataset.n; document.querySelector('.tab[data-tab=records]').click(); });
+}
+
+/* ---------- 자세히 ---------- */
+function detail(x){
+  $('#modalInner').innerHTML = `<h3>${esc(x.name)}</h3>
+    <div class="kv"><b>날짜</b><span>${x.t.toLocaleString('ko-KR')}</span><b>상황</b><span>${esc(x.scenario)}${x.detail?` · ${esc(x.detail)}`:''} (상대: ${esc(x.listener)})</span>
+    <b>난이도</b><span>${esc(x.level)}</span><b>결과</b><span><span class="res ${resCls(x.result)}">${esc(x.result)}</span></span>
+    <b>말한 횟수</b><span>${x.turns}번 · 걸린 시간 ${fmtS(x.seconds)} · 힌트 ${x.hints}번</span>
+    <b>인정된 전략</b><span>${esc(x.strategies||'없음')}</span><b>해결한 걱정</b><span>${esc(x.concerns||'없음')}</span></div>
+    <pre class="report">${esc(x.report||'')}</pre>
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="mClose">닫기</button></div>`;
+  $('#modal').classList.remove('hidden'); $('#mClose').onclick = ()=>$('#modal').classList.add('hidden');
+}
+$('#modal').onclick = e=>{ if (e.target.id==='modal') $('#modal').classList.add('hidden'); };
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') $('#modal').classList.add('hidden'); });
+function alertBox(t){ $('#modalInner').innerHTML = `<p>${esc(t)}</p><div style="text-align:right"><button class="btn" id="mClose">닫기</button></div>`; $('#modal').classList.remove('hidden'); $('#mClose').onclick=()=>$('#modal').classList.add('hidden'); }
+
+/* ---------- 엑셀(CSV)로 내려받기 ---------- */
+$('#csvBtn').onclick = ()=>{
+  const F = filtered().slice().sort((a,b)=>a.t-b.t);
+  const head = ['날짜','학번 이름','상황','세부','상대','난이도','결과','말한 횟수','걸린 시간(초)','힌트','인정된 전략','해결한 걱정','대화와 피드백'];
+  const cell = v=>{ let s = String(v??''); if (/^[=+\-@]/.test(s)) s = "'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+  const lines = [head.map(cell).join(',')].concat(F.map(x=>[x.t.toLocaleString('ko-KR'),x.name,x.scenario,x.detail,x.listener,x.level,x.result,x.turns,x.seconds,x.hints,x.strategies,x.concerns,x.report].map(cell).join(',')));
+  const blob = new Blob(['﻿'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); const d = new Date();
+  a.href = URL.createObjectURL(blob); a.download = `말로설득하기_결과_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+</script>
+</body>
+</html>

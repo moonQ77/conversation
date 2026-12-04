@@ -314,6 +314,7 @@ textarea.report{width:100%;min-height:120px;border-radius:12px;border:2px solid 
 
 <div class="modal hidden" id="modal"><div class="inner" id="modalInner"></div></div>
 
+<script src="config.js"></script>
 <script src="judge.js"></script>
 <script>
 /* =========================================================
@@ -1292,9 +1293,10 @@ function staticFace(svg, kind){
   svg.querySelector('.brow-l').setAttribute('d', b.l); svg.querySelector('.brow-r').setAttribute('d', b.r);
 }
 function updateGoal(){
-  const ok = state.scenario && state.listener && (state.scenario!=='item' || state.item);
+  const named = !!($('#nameIn') && $('#nameIn').value.trim());
+  const ok = state.scenario && state.listener && (state.scenario!=='item' || state.item) && named;
   $('#startBtn').disabled = !ok;
-  $('#startNote').textContent = ok ? `${LISTENERS[state.listener].name}${josa(LISTENERS[state.listener].name,'과','와')} 대화해요. 말할 기회는 ${maxTurns()}번, 제한 시간 10분!` : '상황과 청자를 골라 주세요.';
+  $('#startNote').textContent = ok ? `${LISTENERS[state.listener].name}${josa(LISTENERS[state.listener].name,'과','와')} 대화해요. 말할 기회는 ${maxTurns()}번, 제한 시간 10분!` : (state.scenario && state.listener && !named ? '학번과 이름을 입력해 주세요. 결과가 선생님께 이 이름으로 전달돼요.' : '상황과 청자를 골라 주세요.');
   const lv = state.level;
   const items = lv==='easy' ? [
       '이성적·감성적·인성적 설득 전략 중 <b>2가지 이상</b> 사용',
@@ -1319,11 +1321,12 @@ document.querySelectorAll('.level').forEach(b=>b.onclick=()=>{
   state.level=b.dataset.level; document.querySelectorAll('.level').forEach(x=>x.classList.toggle('on',x===b)); updateGoal();
 });
 $('#startBtn').onclick = startGame;
+$('#nameIn').addEventListener('input', updateGoal);
 
 /* ---------- talk ---------- */
 function startGame(){
   const sc = SCENARIOS[state.scenario];
-  Object.assign(state,{ lastClips:null, lastAsk:null, timedOut:false, name:$('#nameIn').value.trim(), turn:0, history:[], evals:[], got:{}, tried:{}, concerns:{}, booth:false, hints:0, over:false, busy:false, started:false });
+  Object.assign(state,{ sent:false, deadline:0, lastClips:null, lastAsk:null, timedOut:false, name:$('#nameIn').value.trim(), turn:0, history:[], evals:[], got:{}, tried:{}, concerns:{}, booth:false, hints:0, over:false, busy:false, started:false });
   state.concernList = sc.concerns(state);
   $('#setup').classList.add('hidden'); $('#result').classList.add('hidden'); $('#talk').classList.remove('hidden');
   $('#talkTitle').textContent = sc.emoji+' '+sc.title + (state.scenario==='item'? ` · ${state.item}`: state.scenario==='pet'? ` · ${state.pet}`:'');
@@ -1688,7 +1691,7 @@ $('#setBtn').onclick = ()=>{
 };
 $('#quitBtn').onclick = ()=>{
   modal(`<h3>그만할까요?</h3><p>지금까지의 대화로 결과를 볼 수 있어요.</p><div class="row"><button class="btn big" id="qRes">결과 보기</button><button class="btn ghost" id="qHome">처음으로</button></div>`);
-  $('#qRes').onclick = ()=>{ closeModal(); Voice.stop(); Mic.reset(); state.over=true; showResult(progress().win?'win':'lose'); };
+  $('#qRes').onclick = ()=>{ closeModal(); Voice.stop(); Mic.reset(); state.over=true; showResult(progress().win?'win':'quit'); };
   $('#qHome').onclick = ()=>{ closeModal(); Voice.stop(); Mic.reset(); goHome(); };
 };
 function goHome(){ stopTimer(); state.over = true; $('#talk').classList.add('hidden'); $('#result').classList.add('hidden'); $('#setup').classList.remove('hidden'); Avatar.el=null; renderSetup(); }
@@ -1707,8 +1710,9 @@ function showResult(kind){
       <div>
         <span class="tag">${sc.title}${state.scenario==='item'?' · '+esc(state.item):state.scenario==='pet'?' · '+state.pet:''} · ${LV().name}</span>
         <h1 style="margin-top:8px">${win? `설득 성공! 🎉` : kind==='timeout' ? '시간 초과! ⏱' : '아쉽지만 이번엔 설득 실패'}</h1>
-        <p>${win? `${turnsUsed}번 만에 ${L}${josa(L,'을','를')} 설득했어요.` : kind==='timeout' ? `10분가 지나서 대화가 끝났어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.` : `조건을 다 채우지 못했어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.`}
+        <p>${win? `${turnsUsed}번 만에 ${L}${josa(L,'을','를')} 설득했어요.` : kind==='timeout' ? `10분이 지나서 대화가 끝났어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.` : `조건을 다 채우지 못했어요. 아래에서 부족했던 부분을 확인하고 다시 도전해 보세요.`}
         ${LV().hints?` · 힌트 ${state.hints}번 사용`:''}</p>
+        <p class="fbmeta" id="sendMsg"></p>
       </div>
     </div>
     <div class="rgrid">
@@ -1739,7 +1743,30 @@ function showResult(kind){
     catch(e){ const t=$('#report'); t.focus(); t.select(); $('#copyMsg').textContent='선택된 글을 Ctrl+C(⌘+C)로 복사하세요.'; }
   };
   $('#againBtn').onclick = startGame; $('#homeBtn').onclick = goHome;
+  sendResult(win, kind, report);
   window.scrollTo({top:0,behavior:'smooth'});
+}
+/* ---------- 선생님께 결과 보내기 (config.js의 RESULT_URL) ---------- */
+function sendResult(win, kind, report){
+  const msg = t=>{ const m = $('#sendMsg'); if (m) m.innerHTML = t; };
+  if (typeof RESULT_URL==='undefined' || !RESULT_URL || state.sent) return;
+  const sc = SCENARIOS[state.scenario];
+  const used = state.deadline ? Math.round(TIME_LIMIT - Math.max(0, state.deadline - Date.now())/1000) : 0;
+  const d = {
+    name: state.name || '(이름 없음)', scenario: sc.title,
+    detail: state.scenario==='item' ? state.item : state.scenario==='pet' ? state.pet : '',
+    listener: LISTENERS[state.listener].name, level: LV().name,
+    result: win ? '성공' : kind==='timeout' ? '시간 초과' : kind==='quit' ? '중간에 그만둠' : '실패',
+    turns: state.evals.length, seconds: Math.min(TIME_LIMIT, Math.max(0, used)), hints: state.hints,
+    strategies: Object.entries(state.got).map(([t,g])=>`${t}(${g.turn})`).join(', '),
+    concerns: state.concernList.filter(c=>state.concerns[c.id]).map(c=>c.short).join(', ') + (state.scenario==='booth' ? ` / 부스 계획: ${state.booth?'제시함':'부족'}` : ''),
+    report
+  };
+  msg('선생님께 결과를 보내는 중…');
+  fetch(RESULT_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)})
+    .then(()=>{ state.sent = true; msg('✓ 선생님께 결과를 보냈어요.'); })
+    .catch(()=>{ msg('결과를 보내지 못했어요. 인터넷 연결을 확인하고 <button class="iconbtn" id="resendBtn">다시 보내기</button>를 누르거나, 아래 <b>결과 복사</b>로 제출해 주세요.');
+      const b = $('#resendBtn'); if (b) b.onclick = ()=>sendResult(win, kind, report); });
 }
 function buildReport(win, kind){
   const p = progress(), L = LISTENERS[state.listener].name, sc = SCENARIOS[state.scenario];
